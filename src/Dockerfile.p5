@@ -1,0 +1,16 @@
+FROM nginx
+
+RUN apt update && apt install -y gcc libfcgi-dev spawn-fcgi && rm -rf /var/lib/apt/lists/*
+RUN adduser do5 && chown -R do5 /var/cache/nginx
+RUN touch /var/run/nginx.pid && chown -R do5 /var/run/nginx.pid
+
+USER do5
+
+COPY server/main.c /home/do5/main.c
+
+RUN gcc -o /home/do5/server /home/do5/main.c -lfcgi
+RUN echo "#!/bin/bash\n\
+spawn-fcgi -p 8080 /home/do5/server\n\
+nginx -g 'daemon off;'" > /home/do5/start_services.sh && chmod +x /home/do5/start_services.sh
+
+CMD ["/home/do5/start_services.sh"]
